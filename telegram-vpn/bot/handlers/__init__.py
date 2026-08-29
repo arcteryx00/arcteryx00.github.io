@@ -1,3 +1,3 @@
-from handlers import admin, user
+from handlers import admin, callbacks, user
 
-__all__ = ["user", "admin"]
+__all__ = ["user", "callbacks", "admin"]

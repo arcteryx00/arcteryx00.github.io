@@ -25,6 +25,7 @@ async def cmd_admin(message: Message, settings: Settings) -> None:
         "/disable &lt;telegram_id&gt; — отключить\n"
         "/enable &lt;telegram_id&gt; — включить\n"
         "/delete &lt;telegram_id&gt; — удалить\n"
+        "/extend &lt;telegram_id&gt; &lt;days&gt; — продлить подписку\n"
         "/stats — статистика"
     )
 
@@ -41,10 +42,11 @@ async def cmd_users(message: Message, db: Database, settings: Settings) -> None:
 
     lines = []
     for user in users:
-        status = "✅" if user.is_active else "❌"
+        status = "✅" if user.is_subscription_active() else "❌"
         name = user.username or "—"
+        expires = user.expires_at[:10] if user.expires_at else "—"
         lines.append(
-            f"{status} <code>{user.telegram_id}</code> @{name} | {user.traffic_limit_gb}GB"
+            f"{status} <code>{user.telegram_id}</code> @{name} | до {expires} | ref:{user.referrals_count}"
         )
 
     await message.answer(
@@ -137,3 +139,34 @@ async def cmd_delete(
 
     xray.sync_clients(db.get_active_uuids())
     await message.answer(f"🗑 Пользователь {telegram_id} удалён.")
+
+
+@router.message(Command("extend"))
+async def cmd_extend(
+    message: Message,
+    db: Database,
+    settings: Settings,
+    xray: XrayManager,
+) -> None:
+    if not _is_admin(message.from_user.id, settings):
+        return
+
+    parts = message.text.split()
+    if len(parts) != 3 or not parts[1].isdigit() or not parts[2].isdigit():
+        await message.answer("Использование: /extend <telegram_id> <days>")
+        return
+
+    telegram_id = int(parts[1])
+    days = int(parts[2])
+    user = db.get_user_by_telegram_id(telegram_id)
+    if user is None:
+        await message.answer("Пользователь не найден.")
+        return
+
+    db.extend_subscription(telegram_id, days)
+    xray.sync_clients(db.get_active_uuids())
+    user = db.get_user_by_telegram_id(telegram_id)
+    await message.answer(
+        f"✅ Подписка пользователя {telegram_id} продлена на {days} дн.\n"
+        f"Действует до: {user.expires_at[:10]}"
+    )

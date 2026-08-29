@@ -10,9 +10,13 @@ load_dotenv()
 @dataclass(frozen=True)
 class Settings:
     bot_token: str
+    bot_name: str
+    bot_username: str
     admin_ids: list[int]
     server_ip: str
     server_port: int
+    subscription_port: int
+    subscription_base_url: str
     vless_uuid: str
     reality_public_key: str
     reality_private_key: str
@@ -23,6 +27,8 @@ class Settings:
     database_path: Path
     max_users: int
     default_traffic_gb: int
+    trial_days: int
+    referral_bonus_days: int
 
 
 def _parse_admin_ids(raw: str) -> list[int]:
@@ -36,11 +42,22 @@ def load_settings() -> Settings:
     if not bot_token:
         raise ValueError("BOT_TOKEN is required")
 
+    server_ip = os.getenv("SERVER_IP", "127.0.0.1")
+    subscription_port = int(os.getenv("SUBSCRIPTION_PORT", "8080"))
+    subscription_base_url = os.getenv(
+        "SUBSCRIPTION_BASE_URL",
+        f"http://{server_ip}:{subscription_port}",
+    ).rstrip("/")
+
     return Settings(
         bot_token=bot_token,
+        bot_name=os.getenv("BOT_NAME", "My VPN"),
+        bot_username=os.getenv("BOT_USERNAME", "your_bot"),
         admin_ids=_parse_admin_ids(os.getenv("ADMIN_IDS", "")),
-        server_ip=os.getenv("SERVER_IP", "127.0.0.1"),
+        server_ip=server_ip,
         server_port=int(os.getenv("SERVER_PORT", "443")),
+        subscription_port=subscription_port,
+        subscription_base_url=subscription_base_url,
         vless_uuid=os.getenv("VLESS_UUID", ""),
         reality_public_key=os.getenv("REALITY_PUBLIC_KEY", ""),
         reality_private_key=os.getenv("REALITY_PRIVATE_KEY", ""),
@@ -51,4 +68,6 @@ def load_settings() -> Settings:
         database_path=Path(os.getenv("DATABASE_PATH", "/data/vpn.db")),
         max_users=int(os.getenv("MAX_USERS", "50")),
         default_traffic_gb=int(os.getenv("DEFAULT_TRAFFIC_GB", "100")),
+        trial_days=int(os.getenv("TRIAL_DAYS", "3")),
+        referral_bonus_days=int(os.getenv("REFERRAL_BONUS_DAYS", "3")),
     )
