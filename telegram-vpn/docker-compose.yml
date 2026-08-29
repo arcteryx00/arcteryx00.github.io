@@ -1,0 +1,26 @@
+services:
+  xray:
+    image: teddysun/xray:latest
+    container_name: vpn-xray
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./xray/config.json:/etc/xray/config.json
+    cap_add:
+      - NET_BIND_SERVICE
+
+  bot:
+    build: ./bot
+    container_name: vpn-bot
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${SUBSCRIPTION_PORT:-8080}:8080"
+    volumes:
+      - ./xray/config.json:/etc/xray/config.json
+      - vpn-data:/data
+    depends_on:
+      - xray
+
+volumes:
+  vpn-data:
